@@ -3,7 +3,7 @@ title: The ggindex video showcase
 author: 
   - name: novica
     url: "https://discindo.org/authors/novica"
-date: '2026-10-11'
+date: '2026-11-16'
 categories:
   - R
   - ggplot2
