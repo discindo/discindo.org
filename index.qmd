@@ -7,6 +7,7 @@ listing:
   sort-ui: false
   filter-ui: false
   page-size: 5
+  image-height: 120px
   date-format: iso
   feed: 
     categories: 
