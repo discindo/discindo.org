@@ -1,13 +1,36 @@
 /* css styles */
 
 .navbar-brand {
-  font-size: xxx-large;
+  font-size: 1.75rem;
 }
 
 .navbar-logo {
-	max-height: 80px;
+	max-height: 48px;
 	width: auto;
 	padding-right: 4px;
+}
+
+#listing-listing {
+  max-width: 72rem;
+  margin-inline: auto;
+}
+
+#listing-listing div.quarto-post .metadata {
+  color: #6c757d;
+  font-size: 0.9em;
+}
+
+#listing-listing div.quarto-post .metadata a {
+  color: #6c757d;
+}
+
+#listing-listing div.quarto-post {
+  transition: border-color 150ms ease;
+}
+
+#listing-listing div.quarto-post:hover,
+#listing-listing div.quarto-post:focus-within {
+  border-bottom-color: #adb5bd;
 }
 
 .quarto-listing div.quarto-post .thumbnail img {
@@ -16,4 +39,20 @@
 
 .quarto-listing div.quarto-post {
   padding-bottom: 1em;
+}
+
+@media (max-width: 767.98px) {
+  #listing-listing .thumbnail {
+    display: none;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .navbar-brand.navbar-brand-logo {
+    display: none;
+  }
+
+  .navbar-brand:not(.navbar-brand-logo) {
+    font-size: 1.25rem;
+  }
 }
