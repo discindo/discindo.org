@@ -1,0 +1,153 @@
+---
+title: r2lambda v0.3.0 is released on CRAN
+author:
+  - name: novica
+    url: "https://discindo.org/authors/novica"
+date: '2026-12-23'
+categories: [AWS, R, r2lambda, AWS Lambda, renv]
+description: 'r2lambda 0.3.0 builds Lambda images on Amazon Linux 2023 with R 4.6.1,
+    works with current Docker again, gives functions AWS access through IAM
+    roles instead of copied keys, and adds arm64, system libraries and
+    support folders.
+'
+projects: ['r2lambda']
+---
+
+[![](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/J3J8133RYV)
+
+## In brief
+
+After 4 years the v0.3.0 of r2lambda is released on CRAN. It takes an R script and
+turns it into an AWS Lambda function: it builds a Docker image around your
+script with [lambdr](https://lambdr.mdneuzerling.com/) as the runtime, lets
+you test it locally, pushes it to ECR and creates the function, all from R
+with [paws](https://www.paws-r-sdk.com/).
+
+## The workflow
+
+If you haven't used r2lambda before, it has four calls. The package ships a
+small example, `parity()`, which tells you whether a number is even:
+
+```r
+library(r2lambda)
+
+build_lambda(
+  tag = "parity1",
+  runtime_function = "parity",
+  runtime_path = system.file("parity.R", package = "r2lambda"),
+  renvlock_path = system.file("renv.lock", package = "r2lambda")
+)
+
+test_lambda(tag = "parity1", payload = list(number = 2))
+
+deploy_lambda(tag = "parity1")
+
+invoke_lambda(
+  function_name = "parity1",
+  invocation_type = "RequestResponse",
+  payload = list(number = 2)
+)
+#> Lambda response payload:
+#> {"parity":"even"}
+```
+
+`schedule_lambda()` then puts the function on an EventBridge schedule, with
+either a `rate()` or, now, a `cron()` expression:
+
+```r
+schedule_lambda("parity1", "cron(0 8 * * Wed)")
+```
+
+## Images that build on Amazon Linux 2023 with R 4.6.1
+
+Images are built on `public.ecr.aws/lambda/provided:al2023` with Posit's
+R 4.6.1 build for RHEL 9. R packages, including those restored from an
+`renv.lock`, come as binaries from Posit Package Manager, so builds are much
+faster than compiling from source. A test confirms that the versions pinned
+in the lock file are the ones that end up in the image.
+
+`r2lambda` calls the `docker` CLI directly.
+
+
+## Improvements on previous versions
+
+### AWS access through the execution role
+
+Lambda functions often need to call other AWS services: read from S3, write
+to DynamoDB, and so on. In earlier versions, `deploy_lambda(set_aws_envvars =
+TRUE)` copied your local access keys into the function's environment
+variables, where anyone who can read the function's configuration could see
+them.
+
+That argument is gone. Instead, `deploy_lambda()` attaches IAM policies to
+the function's execution role:
+
+```r
+deploy_lambda(
+  tag = "parity1",
+  policy_arns = "arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess"
+)
+```
+
+or runs the function under a role you already have:
+
+```r
+deploy_lambda(
+  tag = "parity1",
+  role_arn = "arn:aws:iam::123456789012:role/my-role"
+)
+```
+
+Inside the function, paws picks up the role's temporary credentials on its
+own, so no keys end up in the image or the function's settings.
+
+If you used `set_aws_envvars = TRUE`, switch to `policy_arns` and rotate the
+keys that were copied into your existing functions.
+
+### More of your project fits in the image
+
+`build_lambda()` gained three options for scripts that are more than a
+single file with pure-R dependencies:
+
+* `support_path` now accepts folders as well as files. Each is copied next
+  to the runtime script under its own name, so `support_path = "R"` lets the
+  script call `source("R/helpers.R")`.
+
+* `system_deps` installs Amazon Linux 2023 packages with `dnf` before the R
+  packages, for R packages that need system libraries:
+
+  ```r
+  build_lambda(..., system_deps = "udunits2")
+  ```
+
+  Amazon Linux 2023 has no EPEL, so some libraries, such as GDAL, are not
+  available.
+
+* `architecture` builds `"arm64"` images as well as the default `"x86_64"`.
+  Arm64 Lambda functions cost less per second of run time. `deploy_lambda()`
+  reads the architecture from the image and creates the function to match,
+  and it refuses an image Lambda can't run before uploading it. Building for
+  an architecture other than your machine's needs Docker's QEMU emulation.
+
+Arguments in `...` still go to `paws::lambda()$create_function()`, so you can
+set `Timeout`, `MemorySize` or `Environment` there.
+
+### Minor improvements
+
+* ECR repositories and Lambda functions are looked up by name. Listing them
+  only returned the first page, so accounts with more than 100 repositories
+  or 50 functions could not find existing ones.
+
+* `invoke_lambda()` and `deploy_lambda()` report the actual AWS error. Before,
+  a function that wasn't ready yet crashed `invoke_lambda()` with an
+  unrelated R error.
+
+* `deploy_lambda()` waits until a new IAM role can be used, instead of a
+  fixed 10 seconds that was sometimes too short.
+
+* `deploy_lambda()` with a tag that was never built fails without creating
+  an empty ECR repository.
+
+* `test_lambda()` runs without AWS credentials and always removes its
+  container, and `build_lambda()` can rebuild the same tag in one session.
+
