@@ -11,6 +11,8 @@ description: 'r2lambda 0.3.0 builds Lambda images on Amazon Linux 2023 with R 4.
     support folders.
 '
 projects: ['r2lambda']
+image: "images/r2lambda.svg"
+
 ---
 
 [![](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/J3J8133RYV)
