@@ -10,6 +10,6 @@
 	padding-right: 4px;
 }
 
-.quarto-listing .thumbnail-image {
+.quarto-listing div.quarto-post .thumbnail img {
   object-fit: contain;
 }
