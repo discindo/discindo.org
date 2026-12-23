@@ -13,3 +13,7 @@
 .quarto-listing div.quarto-post .thumbnail img {
   object-fit: contain;
 }
+
+.quarto-listing div.quarto-post {
+  padding-bottom: 1em;
+}
